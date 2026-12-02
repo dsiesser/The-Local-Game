@@ -42,12 +42,12 @@ function App(){
  const mine=selectedGolfer||linkedGolfer;
  const excluded=round?.group_games?.excluded||[];
  const resultPlayers=players.filter(p=>!excluded.includes(p.id));
- const resultModel=roundModel?{...roundModel,players:roundModel.players.filter(p=>!excluded.includes(p.id))}:null;
  const eligibleGame=g=>![g.a,g.b,g.c,g.d].some(id=>excluded.includes(id));
  const canScore=p=>!excluded.includes(p.id)&&(commissioner||(mine&&!excluded.includes(mine.id)&&mine.group_number===p.group_number));
  const pname=id=>players.find(p=>p.id===id)?.name||'Unknown';
  const involved=g=>mine&&[g.a,g.b,g.c,g.d].includes(mine.id);
  const roundModel=round?{...round,holes:round.holes,players:players.map(p=>({...p,hi:p.hi===null?0:Number(p.hi)})),scores:Object.fromEntries(players.map(p=>[p.id,Object.fromEntries(scores.filter(s=>s.player_id===p.id).map(s=>[s.hole,s.strokes]))]))}:null;
+ const resultModel=roundModel?{...roundModel,players:roundModel.players.filter(p=>!excluded.includes(p.id))}:null;
  async function attempt(fn){setError('');setBusy(true);try{await fn()}catch(e){setError(e.message||String(e))}finally{setBusy(false)}}
  useEffect(()=>{if(!db)return;db.auth.getSession().then(({data})=>{setSession(data.session);setAuthReady(true)}).catch(e=>{setError(e.message);setAuthReady(true)});const{data:{subscription}}=db.auth.onAuthStateChange((_event,s)=>setSession(s));return()=>subscription.unsubscribe()},[]);
  async function reload(){if(!db||!userId||!roundId)return;const [r,p,s,g,own]=await Promise.all([
