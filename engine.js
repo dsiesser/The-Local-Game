@@ -97,13 +97,17 @@ export function pigeonHandicaps(round,aId,bId){
 // Each hole is provisional until all four golfers have entered a score.
 export function teamStrokePlay(round,players,format='none'){
  if(!round||players.length!==4||format==='none')return {played:0,toPar:0,holes:[]};
- let played=0,toPar=0;const holes=[];
+ let played=0,toPar=0,total=0;const holes=[];
  for(const hole of round.holes){
   const entries=players.map(p=>{const gross=round.scores[p.id]?.[hole.number];return {id:p.id,gross,net:gross==null?null:netAt(gross,handicap(p,round),hole.stroke)}});
   const complete=entries.every(x=>x.gross!=null);
   if(!complete)continue;
   let score,baseline;
-  if(format==='gross-net'){
+  if(format==='albuquerque-gross'||format==='albuquerque-net'){
+   if(format==='albuquerque-net'&&players.some(p=>p.hi==null))continue;
+   const sorted=entries.map(x=>Number(format==='albuquerque-gross'?x.gross:x.net)).sort((a,b)=>a-b);
+   score=sorted[1]*10+sorted[2];baseline=0;
+  }else if(format==='gross-net'){
    score=Math.min(...entries.flatMap(a=>entries.filter(b=>b.id!==a.id).map(b=>a.gross+b.net)));
    baseline=2*hole.par;
   }else if(format==='beast'){
@@ -117,9 +121,9 @@ export function teamStrokePlay(round,players,format='none'){
    baseline=2*hole.par;
   }
   const relative=score-baseline;
-  toPar+=relative;played++;holes.push({hole:hole.number,score,toPar:relative});
+  toPar+=relative;total+=score;played++;holes.push({hole:hole.number,score,toPar:relative,running:total});
  }
- return {played,toPar,holes};
+ return {played,toPar,total,holes};
 }
 
  // Vegas: each team's lower adjusted score is the tens digit. Gross birdies/eagles
