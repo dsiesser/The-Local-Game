@@ -185,3 +185,7 @@ export function ninePointResults(round,game){
  const money=Object.fromEntries(ids.map(id=>[id,ids.filter(other=>other!==id).reduce((n,other)=>n+(totals[id]-totals[other])*Number(game.unit||0),0)]));
  return {totals,money,holes};
 }
+
+// THRU counts completed scorecard holes, not the largest hole number.
+export const thruCount=(round,count)=>count>=round.holes.length&&round.holes.length?'F':count>0?String(count):'—';
+export const thru=(round,id)=>thruCount(round,round.holes.filter(h=>round.scores[id]?.[h.number]!=null).length);
