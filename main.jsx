@@ -5,7 +5,7 @@ import{createRoot}from'react-dom/client';
 import{createClient}from'@supabase/supabase-js';
 import{courses,teeOptions}from'./courses';
 import{courseHoles}from'./courseHoles';
-import{holes,handicap,totals,matchUnits,canyonUnits,grossSkins,netSkins,payout,pressEligible,netAt,strokesAt,canyonHandicaps,pigeonHandicaps,teamStrokePlay,skinLeaders,vegasResults,ninePointResults,uid,thru,thruCount}from'./engine';
+import{holes,handicap,totals,matchUnits,canyonUnits,grossSkins,netSkins,payout,pressEligible,netAt,strokesAt,canyonHandicaps,pigeonHandicaps,teamStrokePlay,skinLeaders,vegasResults,ninePointResults,uid,thru,thruCount,topekaStandings}from'./engine';
 import{Trophy,ClipboardPen,Bird,Users,Settings,LogOut,Plus,Copy,RefreshCw,Bell,Eye,UserRound,Flag}from'lucide-react';
 import './style.css';
 const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -151,14 +151,13 @@ function App(){
   }).join(' · ');
  }
  function teamRows(){
-  const format=round.team_stroke_format||'none';
-  if(format==='none')return null;
-  const albuquerque=format.startsWith('albuquerque-');
-  const groups=[...new Set(resultPlayers.map(p=>p.group_number))].map(group=>{
-   const ps=resultPlayers.filter(p=>p.group_number===group);
-   return {group,ps,score:teamStrokePlay(roundModel,ps,format)};
-  }).filter(x=>x.ps.length===4).sort((a,b)=>albuquerque?((!a.score.played)-(!b.score.played)||a.score.total-b.score.total):a.score.toPar-b.score.toPar);
-  return <>{groups.map(({group,ps,score})=><div className="totalrow" key={group}><span><b>Group {group}</b><small> · {ps.map(p=>first(p.name)).join(', ')}</small><small> · THRU {thruCount(roundModel,score.played)}</small></span><b>{score.played?(albuquerque?score.total:signed(score.toPar)):'—'}</b>{albuquerque&&score.played>0&&<small>{score.holes.map(h=>'H'+h.hole+': '+h.score).join(' · ')}</small>}</div>)}{!groups.length&&<p className="hint">Assign four golfers to each group in Setup.</p>}</>;
+ const format=round.team_stroke_format||'none';
+ if(format==='none')return null;
+ const topeka=format.startsWith('albuquerque-');
+ let groups=[...new Set(resultPlayers.map(p=>p.group_number))].map(group=>{const ps=resultPlayers.filter(p=>p.group_number===group);return {group,ps,score:teamStrokePlay(roundModel,ps,format)}}).filter(x=>x.ps.length===4);
+ if(topeka)groups=topekaStandings(groups);
+ groups.sort((a,b)=>Number(!a.score.played)-Number(!b.score.played)||(topeka?a.score.total-b.score.total:a.score.toPar-b.score.toPar));
+ return <>{groups.map(({group,ps,score})=><details key={group}><summary className="totalrow"><span><b>Group {group}</b><small> · {ps.map(p=>first(p.name)).join(', ')}</small><small> · THRU {thruCount(roundModel,score.played)}</small></span><b>{score.played?(topeka?score.total:signed(score.toPar)):'—'}</b></summary>{roundModel.holes.map(h=>{const entry=score.holes.find(x=>x.hole===h.number);return <div className="totalrow" key={h.number}><span>Hole {h.number} · Par {h.par}{entry?.middle&&<small> · {entry.middle.join(' / ')}</small>}</span><span>{entry?(entry.flipped?<><b><i>{entry.score}</i></b><small> · flipped from {entry.original}</small></>:topeka?entry.score:signed(entry.toPar)):'—'}{entry&&<small> · Total {topeka?entry.running:signed(score.holes.filter(x=>x.hole<=h.number).reduce((n,x)=>n+x.toPar,0))}</small>}</span></div>})}</details>)}{topeka&&<p className="hint">Bold italic scores are flipped. Live totals may change as other teams enter scores.</p>}{!groups.length&&<p className="hint">Assign four golfers to each group in Setup.</p>}</>;
  }
  function displayHandicap(p){
   if(p.hi===null||!roundModel)return '(HCP pending)';
