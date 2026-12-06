@@ -102,11 +102,11 @@ export function teamStrokePlay(round,players,format='none'){
   const entries=players.map(p=>{const gross=round.scores[p.id]?.[hole.number];return {id:p.id,gross,net:gross==null?null:netAt(gross,handicap(p,round),hole.stroke)}});
   const complete=entries.every(x=>x.gross!=null);
   if(!complete)continue;
-  let score,baseline;
+  let score,baseline,middle=null,birdie=false;
   if(format==='albuquerque-gross'||format==='albuquerque-net'){
    if(format==='albuquerque-net'&&players.some(p=>p.hi==null))continue;
    const sorted=entries.map(x=>Number(format==='albuquerque-gross'?x.gross:x.net)).sort((a,b)=>a-b);
-   score=sorted[1]*10+sorted[2];baseline=0;
+   middle=sorted.slice(1,3);birdie=middle.some(v=>v<=hole.par-1);score=middle[0]*10+middle[1];baseline=0;
   }else if(format==='gross-net'){
    score=Math.min(...entries.flatMap(a=>entries.filter(b=>b.id!==a.id).map(b=>a.gross+b.net)));
    baseline=2*hole.par;
@@ -121,7 +121,7 @@ export function teamStrokePlay(round,players,format='none'){
    baseline=2*hole.par;
   }
   const relative=score-baseline;
-  toPar+=relative;total+=score;played++;holes.push({hole:hole.number,score,toPar:relative,running:total});
+  toPar+=relative;total+=score;played++;holes.push({hole:hole.number,score,toPar:relative,running:total,middle,birdie});
  }
  return {played,toPar,total,holes};
 }
@@ -189,3 +189,9 @@ export function ninePointResults(round,game){
 // THRU counts completed scorecard holes, not the largest hole number.
 export const thruCount=(round,count)=>count>=round.holes.length&&round.holes.length?'F':count>0?String(count):'—';
 export const thru=(round,id)=>thruCount(round,round.holes.filter(h=>round.scores[id]?.[h.number]!=null).length);
+
+// Topeka: a counting birdie or better protects its own team and flips non-birdie teams once.
+export function topekaStandings(groups){
+ const triggers=new Set(groups.flatMap(g=>g.score.holes.filter(h=>h.birdie).map(h=>h.hole)));
+ return groups.map(g=>{let total=0;const holes=g.score.holes.map(h=>{const flipped=triggers.has(h.hole)&&!h.birdie;const score=flipped?h.middle[1]*10+h.middle[0]:h.score;total+=score;return {...h,original:h.score,score,flipped,toPar:score,running:total}});return {...g,score:{...g.score,holes,total,toPar:total}}});
+}
