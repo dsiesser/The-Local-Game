@@ -38,3 +38,33 @@ export function scrambleHandicap(round,ids){
  if(players.some(p=>!p||p.hi==null))return null;
  return Math.round(players.map(p=>handicap(p,round)).sort((a,b)=>a-b).reduce((s,h,i)=>s+h*weights[i],0));
 }
+
+// Foursome Wheel: every golfer faces only golfers on other complete teams.
+export function teamWheel(round){
+ const groups=[...new Set(round.players.map(p=>p.group_number))].map(group=>({
+  group,players:round.players.filter(p=>p.group_number===group),points:0,
+  holes:round.holes.map(h=>({hole:h.number,points:0,played:0}))
+ })).filter(t=>t.group!=null&&t.players.length===4);
+ const eligible=groups.flatMap(t=>t.players);
+ const rows=eligible.map(p=>({...p,points:0,won:0,tied:0,lost:0}));
+ const matches=[];
+ for(let i=0;i<eligible.length;i++)for(let j=i+1;j<eligible.length;j++){
+  const a=eligible[i],b=eligible[j];
+  if(a.group_number===b.group_number||a.hi==null||b.hi==null)continue;
+  const ha=handicap(a,round),hb=handicap(b,round),low=Math.min(ha,hb);
+  for(const h of round.holes){
+   const x=round.scores[a.id]?.[h.number],y=round.scores[b.id]?.[h.number];
+   if(x==null||y==null)continue;
+   const d=netAt(x,ha-low,h.stroke)-netAt(y,hb-low,h.stroke);
+   const points=d<0?1:d===0?.5:0;
+   matches.push({a:a.id,b:b.id,hole:h.number,aPoints:points,bPoints:1-points});
+   for(const [p,pts] of [[a,points],[b,1-points]]){
+    const row=rows.find(r=>r.id===p.id),team=groups.find(t=>t.group===p.group_number);
+    row.points+=pts;row[pts===1?'won':pts===0?'lost':'tied']++;
+    team.points+=pts;
+    const hole=team.holes.find(v=>v.hole===h.number);hole.points+=pts;hole.played++;
+   }
+  }
+ }
+ return {teams:groups.map(t=>({...t,players:rows.filter(p=>p.group_number===t.group)})).sort((a,b)=>b.points-a.points),matches};
+}
