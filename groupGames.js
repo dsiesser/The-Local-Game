@@ -44,7 +44,7 @@ export function teamWheel(round){
  const groups=[...new Set(round.players.map(p=>p.group_number))].map(group=>({
   group,players:round.players.filter(p=>p.group_number===group),points:0,
   holes:round.holes.map(h=>({hole:h.number,points:0,played:0}))
- })).filter(t=>t.group!=null&&t.players.length===4);
+ })).filter(t=>t.group!=null&&t.players.length>=2);
  const eligible=groups.flatMap(t=>t.players);
  const rows=eligible.map(p=>({...p,points:0,won:0,tied:0,lost:0}));
  const matches=[];
