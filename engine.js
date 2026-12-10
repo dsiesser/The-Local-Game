@@ -94,9 +94,9 @@ export function pigeonHandicaps(round,aId,bId){
 }
 
 // Foursome scoring: one format selected by commissioner for the entire round.
-// Each hole is provisional until all four golfers have entered a score.
+// Each hole is provisional until all listed golfers have entered a score.
 export function teamStrokePlay(round,players,format='none'){
- if(!round||players.length!==4||format==='none')return {played:0,toPar:0,holes:[]};
+ if(!round||players.length<2||format==='none')return {played:0,toPar:0,holes:[]};
  let played=0,toPar=0,total=0;const holes=[];
  for(const hole of round.holes){
   const entries=players.map(p=>{const gross=round.scores[p.id]?.[hole.number];return {id:p.id,gross,net:gross==null?null:netAt(gross,handicap(p,round),hole.stroke)}});
@@ -106,7 +106,7 @@ export function teamStrokePlay(round,players,format='none'){
   if(format==='albuquerque-gross'||format==='albuquerque-net'){
    if(format==='albuquerque-net'&&players.some(p=>p.hi==null))continue;
    const sorted=entries.map(x=>Number(format==='albuquerque-gross'?x.gross:x.net)).sort((a,b)=>a-b);
-   middle=sorted.slice(1,3);birdie=middle.some(v=>v<=hole.par-1);score=middle[0]*10+middle[1];baseline=0;
+   middle=sorted.slice(Math.floor((sorted.length-2)/2),Math.floor((sorted.length-2)/2)+2);birdie=middle.some(v=>v<=hole.par-1);score=middle[0]*10+middle[1];baseline=0;
   }else if(format==='gross-net'){
    score=Math.min(...entries.flatMap(a=>entries.filter(b=>b.id!==a.id).map(b=>a.gross+b.net)));
    baseline=2*hole.par;
